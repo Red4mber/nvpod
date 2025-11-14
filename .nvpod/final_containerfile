@@ -1,0 +1,9 @@
+
+
+
+FROM localhost/nvpod-base:latest
+
+
+
+
+# CMD ["nvim", "--headless", "--listen", "/workspace/nvim.sock"]

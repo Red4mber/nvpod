@@ -1,0 +1,40 @@
+
+
+FROM debian:latest AS nvim-builder
+
+RUN apt-get update
+
+RUN apt-get install -y ninja-build gettext cmake curl build-essential git
+
+WORKDIR /tmp/nvim-build
+RUN git clone --depth 1 --branch v0.11.0 https://github.com/neovim/neovim.git && \
+    cd neovim && \
+    make CMAKE_BUILD_TYPE=RelWithDebInfo && \
+    make install DESTDIR=/tools-install && \
+    cd .. && \
+    rm -rf neovim
+
+###############################################
+
+# Create final image
+
+FROM debian:latest AS nvpod-base
+COPY --from=nvim-builder /tools-install /
+
+# RUN adduser --uid 1000 --shell /bin/sh --home /home/devuser devuser
+RUN useradd --uid 999 --shell /bin/sh --home /home/devuser devuser
+USER devuser:devuser 
+
+WORKDIR /home/devuser
+
+RUN mkdir -p /home/devuser/.config/nvim
+COPY --chown=devuser:devuser ./.nvpod/nvim-config/ /home/devuser/.config/nvim/
+
+# Pre-install plugins
+RUN nvim --headless "+Lazy! sync" +qa 2>/dev/null || true
+
+ENV EDITOR=nvim
+ENV VISUAL=nvim
+ENV PATH="/home/devuser/.local/bin:${PATH}"
+
+WORKDIR /workspace
